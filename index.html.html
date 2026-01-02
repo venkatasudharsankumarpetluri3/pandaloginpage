@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Panda Login – FINAL FIXED</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://unpkg.com/gsap@3/dist/gsap.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<style>
+*{box-sizing:border-box}
+
+/* BACKGROUND */
+body{
+  margin:0;height:100vh;
+  display:flex;justify-content:center;align-items:center;
+  font-family:Arial;
+  background:
+    linear-gradient(rgba(220,255,235,.55),rgba(220,255,235,.55)),
+    url("https://images.pexels.com/photos/794512/pexels-photo-794512.jpeg")
+    center/cover no-repeat;
+}
+
+/* CARD */
+.window{
+  width:380px;background:#fff;border-radius:28px;
+  box-shadow:0 40px 90px rgba(0,0,0,.45);
+  padding:22px;text-align:center;
+}
+
+/* PANDA */
+.circle{
+  width:250px;height:250px;border-radius:50%;
+  background:#eefaf4;margin:10px auto 20px;
+  overflow:hidden;position:relative;
+}
+.panda{
+  position:absolute;width:250px;bottom:-35px;
+  left:50%;transform:translateX(-50%);
+}
+.head{
+  width:190px;height:190px;background:#fff;border-radius:50%;
+  margin:auto;position:relative;
+  box-shadow:inset -10px -10px 20px rgba(0,0,0,.12);
+}
+
+/* EARS */
+.ear{width:50px;height:50px;background:#000;border-radius:50%;position:absolute;top:-22px}
+.ear.l{left:14px}.ear.r{right:14px}
+
+/* EYES (WRAPPER FIX) */
+.eye-wrap{
+  position:absolute;
+  top:85px;
+}
+.eye-wrap.l{left:52px}
+.eye-wrap.r{right:52px}
+
+.eye{
+  width:24px;height:24px;background:#000;border-radius:50%;
+  position:relative;
+  transition:height .2s, transform .2s;
+  transform-origin:center;
+}
+.eye::after{
+  content:"";width:6px;height:6px;background:#fff;
+  border-radius:50%;position:absolute;top:5px;left:5px;
+}
+
+.closed{height:6px;transform:translateY(10px)}
+.peek{height:14px;transform:none}
+.angry{transform:rotate(18deg)}
+.angry.r{transform:rotate(-18deg)}
+
+/* MOUTH */
+.mouth{
+  width:40px;height:18px;border-bottom:3px solid #000;
+  border-radius:50%;position:absolute;top:130px;left:75px;
+}
+.flat{border:none;border-top:3px solid #000;width:38px}
+.wow{
+  width:22px;height:22px;border:3px solid #000;
+  border-radius:50%;border-top:none;left:84px;
+}
+
+/* ARMS (WRAPPER FIX) */
+.arm-wrap{
+  position:absolute;
+  top:160px;
+}
+.arm-wrap.l{left:-6px}
+.arm-wrap.r{right:-6px}
+
+.arm{
+  width:65px;height:65px;background:#000;border-radius:50%;
+  transform-origin:top center;
+  transition:.35s ease;
+}
+.cover{transform:translateY(-85px) rotate(15deg)}
+
+/* FORM */
+input,button{
+  width:100%;padding:12px;margin:6px 0;
+  border-radius:12px;border:1px solid #ccc;
+}
+.input-wrap{position:relative}
+.eye-btn{
+  position:absolute;right:12px;top:50%;
+  transform:translateY(-50%);
+  cursor:pointer;opacity:.3;pointer-events:none;
+}
+.eye-btn.active{opacity:1;pointer-events:auto}
+button{
+  background:linear-gradient(135deg,#2f855a,#166534);
+  color:#fff;border:none;font-weight:600;
+  cursor:pointer;margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+<div class="window">
+
+<div class="circle">
+  <div class="panda" id="panda">
+    <div class="head" id="head">
+      <div class="ear l"></div><div class="ear r"></div>
+
+      <div class="eye-wrap l"><div class="eye" id="le"></div></div>
+      <div class="eye-wrap r"><div class="eye" id="re"></div></div>
+
+      <div class="mouth" id="mouth"></div>
+    </div>
+
+    <div class="arm-wrap l"><div class="arm" id="lh"></div></div>
+    <div class="arm-wrap r"><div class="arm" id="rh"></div></div>
+  </div>
+</div>
+
+<input id="name" placeholder="Name">
+<input id="email" placeholder="Email">
+<input id="dob" placeholder="Date of Birth">
+
+<div class="input-wrap">
+  <input id="pwd" type="password" placeholder="Password">
+  <span id="eyeBtn" class="eye-btn">👁</span>
+</div>
+
+<button id="login">Login</button>
+</div>
+
+<script>
+flatpickr("#dob",{dateFormat:"d M Y"});
+
+/* ELEMENTS */
+const le=document.getElementById("le"),
+      re=document.getElementById("re"),
+      lh=document.getElementById("lh"),
+      rh=document.getElementById("rh"),
+      mouth=document.getElementById("mouth"),
+      pwd=document.getElementById("pwd"),
+      eyeBtn=document.getElementById("eyeBtn"),
+      head=document.getElementById("head"),
+      panda=document.getElementById("panda");
+
+let blinkTimer=null, showing=false, angry=false, passwordCompleted=false;
+
+/* BLINK */
+function startBlink(){
+  if(document.activeElement===pwd) return;
+  clearInterval(blinkTimer);
+  blinkTimer=setInterval(()=>{
+    le.classList.add("closed");
+    re.classList.add("closed");
+    setTimeout(()=>{
+      le.classList.remove("closed");
+      re.classList.remove("closed");
+    },120);
+  },3000);
+}
+startBlink();
+
+eyeBtn.addEventListener("mousedown",e=>e.preventDefault());
+
+pwd.addEventListener("focus",()=>{
+  clearInterval(blinkTimer);
+  angry=false;passwordCompleted=false;
+  lh.classList.add("cover");
+  rh.classList.add("cover");
+  le.classList.add("closed");
+  re.classList.add("closed");
+});
+
+/* INPUT – NOW STABLE */
+pwd.addEventListener("input",()=>{
+  eyeBtn.classList.toggle("active",pwd.value.length>0);
+
+  lh.classList.add("cover");
+  rh.classList.add("cover");
+
+  le.classList.remove("angry");
+  re.classList.remove("angry","r");
+
+  if(pwd.value.length>0 && pwd.value.length<6){
+    angry=true;passwordCompleted=false;
+    le.classList.add("angry");
+    re.classList.add("angry","r");
+    mouth.className="mouth flat";
+    return;
+  }
+
+  if(pwd.value.length>=6){
+    angry=false;passwordCompleted=true;
+    mouth.className="mouth";
+    le.classList.add("closed");
+    re.classList.add("closed");
+  }
+});
+
+eyeBtn.onclick=()=>{
+  showing=!showing;
+  pwd.type=showing?"text":"password";
+  if(showing){
+    re.classList.remove("closed");
+    re.classList.add("peek");
+  }else{
+    re.classList.remove("peek");
+    re.classList.add("closed");
+  }
+};
+
+pwd.addEventListener("blur",()=>{
+  lh.classList.remove("cover");
+  rh.classList.remove("cover");
+  re.classList.remove("peek");
+
+  if(angry){
+    gsap.fromTo(head,{x:-6},{x:6,duration:.08,repeat:5,yoyo:true});
+  }
+  if(passwordCompleted){
+    le.classList.remove("closed");
+    re.classList.remove("closed");
+    startBlink();
+  }
+});
+
+document.getElementById("login").onclick=()=>{
+  if(!passwordCompleted) return;
+  gsap.to(panda,{y:-25,duration:.4,yoyo:true,repeat:1});
+  mouth.className="mouth wow";
+};
+</script>
+</body>
+</html>
